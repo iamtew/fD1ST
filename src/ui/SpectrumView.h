@@ -15,7 +15,6 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
-    void visibilityChanged() override;
 
     std::function<void (int)> onBandPicked;
     int selectedBand = 1;

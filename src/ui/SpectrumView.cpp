@@ -17,14 +17,6 @@ SpectrumView::~SpectrumView()
     stopTimer();
 }
 
-void SpectrumView::visibilityChanged()
-{
-    if (isShowing())
-        startTimerHz (24);
-    else
-        stopTimer();
-}
-
 float SpectrumView::xToHz (float x) const
 {
     const float w = (float) juce::jmax (1, getWidth());
@@ -115,6 +107,8 @@ void SpectrumView::copyProbe()
 
 void SpectrumView::timerCallback()
 {
+    if (! isShowing())
+        return;
     copyProbe();
     repaint();
 }
@@ -129,7 +123,7 @@ void SpectrumView::paint (juce::Graphics& g)
 
     const float w = r.getWidth();
     const float h = r.getHeight();
-    const float sr = (float) juce::jmax (1.0, proc.getSampleRate());
+    const float sr = proc.getSampleRate() > 1.0 ? (float) proc.getSampleRate() : 44100.f;
     const int bins = kN / 2;
 
     auto magY = [h] (float mag)
