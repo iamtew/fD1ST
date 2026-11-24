@@ -32,7 +32,7 @@ private:
     fD1STAudioProcessor& proc;
     juce::dsp::FFT fft { 11 };
     static constexpr int kN = 2048;
-    std::array<float, kN> inTime {}, outTime {}, inMag {}, outMag {}, peaks {};
+    std::array<float, kN> inTime {}, outTime {}, inMag {}, outMag {};
     std::array<float, kN * 2> inFft {}, outFft {};
     int dragSplit = -1;
 

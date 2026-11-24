@@ -88,7 +88,7 @@ Selected band is editor state, not a host parameter.
 
 ## 4. Spectrum
 
-Log frequency **20 Hz–20 kHz**. Sage fill = input, emerald stroke = output, white peaks. Two vertical splits at the xovers; drag X writes the param. Click a region to select Lo / Mid / Hi. One Drive + Mix strip for the selected band.
+Log frequency **20 Hz–20 kHz**. Dry is a dark Forest fill; wet overlays as a lighter sage wash with a sharp white outline so the difference is readable. Two vertical splits at the xovers; drag X writes the param. Click a region to select Lo / Mid / Hi. One Drive + Mix strip for the selected band.
 
 FFT on the message thread from a lock-free probe. Audio thread only writes the ring.
 

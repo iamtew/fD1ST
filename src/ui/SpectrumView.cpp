@@ -102,12 +102,14 @@ void SpectrumView::copyProbe()
     fft.performFrequencyOnlyForwardTransform (outFft.data(), true);
 
     const int bins = kN / 2;
-    const float norm = 1.f / (float) kN;
+    // Hann coherent gain 0.5; unnormalised bin ~ A*N/4 for a 0 dBFS sine.
+    const float norm = 4.f / (float) kN;
     for (int i = 0; i < bins; ++i)
     {
-        inMag[(size_t) i] = inFft[(size_t) i] * norm;
-        outMag[(size_t) i] = outFft[(size_t) i] * norm;
-        peaks[(size_t) i] = juce::jmax (peaks[(size_t) i] * 0.92f, outMag[(size_t) i]);
+        const float inN = inFft[(size_t) i] * norm;
+        const float outN = outFft[(size_t) i] * norm;
+        inMag[(size_t) i] = juce::jmax (inN, inMag[(size_t) i] * 0.82f);
+        outMag[(size_t) i] = juce::jmax (outN, outMag[(size_t) i] * 0.82f);
     }
 }
 
@@ -132,12 +134,20 @@ void SpectrumView::paint (juce::Graphics& g)
 
     auto magY = [h] (float mag)
     {
-        const float db = juce::Decibels::gainToDecibels (mag, -80.f);
-        return juce::jmap (db, -80.f, 0.f, h - 4.f, 4.f);
+        const float db = juce::Decibels::gainToDecibels (mag, -72.f);
+        return juce::jmap (db, -72.f, 0.f, h - 2.f, 3.f);
     };
 
-    juce::Path inFill, outLine;
+    const float x1 = hzToX (proc.apvts.getRawParameterValue (ParamID::xover1_hz)->load());
+    const float x2 = hzToX (proc.apvts.getRawParameterValue (ParamID::xover2_hz)->load());
+    const float selL[] { 0.f, x1, x2 };
+    const float selR[] { x1, x2, w };
+    g.setColour (fd1st::kEmerald.withAlpha (0.10f));
+    g.fillRect (selL[selectedBand], 0.f, juce::jmax (1.f, selR[selectedBand] - selL[selectedBand]), h);
+
+    juce::Path dryFill, wetFill, wetLine;
     bool first = true;
+    float lastX = 0.f;
     for (int i = 1; i < bins; ++i)
     {
         const float hz = (float) i * sr / (float) kN;
@@ -146,44 +156,37 @@ void SpectrumView::paint (juce::Graphics& g)
         const float x = hzToX (hz);
         const float yIn = magY (inMag[(size_t) i]);
         const float yOut = magY (outMag[(size_t) i]);
+        lastX = x;
         if (first)
         {
-            inFill.startNewSubPath (x, h);
-            inFill.lineTo (x, yIn);
-            outLine.startNewSubPath (x, yOut);
+            dryFill.startNewSubPath (x, h);
+            dryFill.lineTo (x, yIn);
+            wetFill.startNewSubPath (x, h);
+            wetFill.lineTo (x, yOut);
+            wetLine.startNewSubPath (x, yOut);
             first = false;
         }
         else
         {
-            inFill.lineTo (x, yIn);
-            outLine.lineTo (x, yOut);
+            dryFill.lineTo (x, yIn);
+            wetFill.lineTo (x, yOut);
+            wetLine.lineTo (x, yOut);
         }
     }
     if (! first)
     {
-        inFill.lineTo (w, h);
-        inFill.closeSubPath();
-        g.setColour (fd1st::kSage.withAlpha (0.28f));
-        g.fillPath (inFill);
-        g.setColour (fd1st::kEmerald);
-        g.strokePath (outLine, juce::PathStrokeType (1.4f));
+        dryFill.lineTo (lastX, h);
+        dryFill.closeSubPath();
+        wetFill.lineTo (lastX, h);
+        wetFill.closeSubPath();
+        // Dry sits dark underneath; wet is a lighter wash with a sharp edge.
+        g.setColour (fd1st::kForest.withAlpha (0.92f));
+        g.fillPath (dryFill);
+        g.setColour (fd1st::kSage.withAlpha (0.45f));
+        g.fillPath (wetFill);
+        g.setColour (fd1st::kWhite);
+        g.strokePath (wetLine, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
-
-    g.setColour (fd1st::kWhite.withAlpha (0.7f));
-    for (int i = 1; i < bins; i += 8)
-    {
-        const float hz = (float) i * sr / (float) kN;
-        if (hz < kFMin || hz > kFMax)
-            continue;
-        g.fillRect (hzToX (hz) - 0.6f, magY (peaks[(size_t) i]) - 0.6f, 1.2f, 1.2f);
-    }
-
-    const float x1 = hzToX (proc.apvts.getRawParameterValue (ParamID::xover1_hz)->load());
-    const float x2 = hzToX (proc.apvts.getRawParameterValue (ParamID::xover2_hz)->load());
-    const float selL[] { 0.f, x1, x2 };
-    const float selR[] { x1, x2, w };
-    g.setColour (fd1st::kEmerald.withAlpha (0.12f));
-    g.fillRect (selL[selectedBand], 0.f, juce::jmax (1.f, selR[selectedBand] - selL[selectedBand]), h);
 
     auto drawSplit = [&] (float x)
     {
