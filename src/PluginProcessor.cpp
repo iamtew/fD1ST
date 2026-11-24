@@ -41,18 +41,22 @@ void fD1STAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     float f1 = loadParam (ParamID::xover1_hz, 200.f);
     float f2 = loadParam (ParamID::xover2_hz, 2000.f);
     bands.setCuts (f1, f2);
+    prepared = true;
 }
 
 bool fD1STAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
-    const auto in = layouts.getMainInputChannelSet();
     const auto out = layouts.getMainOutputChannelSet();
-    return in == out && (in == juce::AudioChannelSet::stereo());
+    if (out != juce::AudioChannelSet::stereo() && out != juce::AudioChannelSet::mono())
+        return false;
+    return layouts.getMainInputChannelSet() == out;
 }
 
 void fD1STAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    if (! prepared)
+        return;
     for (int ch = getTotalNumInputChannels(); ch < getTotalNumOutputChannels(); ++ch)
         buffer.clear (ch, 0, buffer.getNumSamples());
 

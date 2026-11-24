@@ -16,7 +16,7 @@ public:
     ~fD1STAudioProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
-    void releaseResources() override {}
+    void releaseResources() override { prepared = false; }
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     juce::AudioProcessorEditor* createEditor() override;
@@ -53,6 +53,7 @@ private:
     juce::SmoothedValue<float> driveSmooth[3];
     juce::SmoothedValue<float> mixSmooth[3];
     bool selfTestRan = false;
+    bool prepared = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (fD1STAudioProcessor)
 };

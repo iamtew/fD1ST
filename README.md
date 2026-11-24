@@ -6,7 +6,7 @@
 
 Rewrite in progress. Forest Depth chrome. Three-band Glow saturator with a log spectrum. Work in progress for the catalog.
 
-`just self-test` runs the standalone with `--self-test`.
+`just build-debug` builds Debug and copies `fD1ST.vst3` into `Common Files\VST3` (close the DAW first; UAC). `just self-test` runs the standalone with `--self-test` and does not copy.
 
 VST3. Stupid Audio. [MIT](LICENSE). Site: [docs/](docs/index.html). Manual: [docs/docs.html](docs/docs.html).
 
