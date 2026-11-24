@@ -2,7 +2,7 @@
 
 Spec: [docs/SPEC.md](docs/SPEC.md). Spoken name DIST. Never “fist.”
 
-Greenfield rewrite. Forest Depth and brand kept. Old Path / Focus / Motion tree is gone.
+Greenfield rewrite. Forest Depth. Multiband saturator, original DSP. Not Path / Focus / Motion.
 
 ## Done
 
@@ -11,7 +11,8 @@ Greenfield rewrite. Forest Depth and brand kept. Old Path / Focus / Motion tree 
 
 ## Next
 
-Pending Meat Bag product SPEC. Do not invent the next DSP from the old plugin.
+- [ ] This slice — 3-band Glow, log spectrum, draggable splits, per-band drive/mix
+- Later: extra bands, slopes, lin-phase, HQ, styles, feedback, dynamics, modulation
 
 ## Meat Bag
 

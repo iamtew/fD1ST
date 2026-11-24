@@ -3,13 +3,13 @@
 Product name: **fD1ST**  
 Spoken / short: **DIST** (from **distortion**). The leading **f** is **fx**. Stylized `D1ST` is the same letters as DIST (`1` = I). Never “fist.”  
 Tagline: **Watch the signal break.**  
-Kind: stereo distortion / saturation effects plugin (product TBD)  
+Kind: stereo multiband distortion / saturation  
 Framework: JUCE (Projucer, no CMake)  
 Language: C++17  
 Targets: VST3, Standalone  
 I/O: stereo audio in, stereo audio out
 
-The previous Path / Focus / Motion product was gutted. Forest Depth and brand stay. DSP and UI grow from the stub below.
+Forest Depth chrome. Behavior classes come from public saturator docs (bands, spectrum splits, per-band drive). DSP, names, and look are original. Not Path / Focus / Motion.
 
 ---
 
@@ -25,15 +25,15 @@ Ship **only** these six hexes. Mix and alpha of them is allowed.
 | Label | Hex | Role |
 |-------|-----|------|
 | Main | `#900020` | background, chrome, large surfaces |
-| Deep Emerald | `#0F6B4E` | primary accent |
-| Soft Sage | `#A8C5B0` | text, labels |
-| Dark Forest | `#1A3C32` | recessed wells |
-| Black | `#000000` | voids |
+| Deep Emerald | `#0F6B4E` | wet / processed, selection |
+| Soft Sage | `#A8C5B0` | text, dry ghost |
+| Dark Forest | `#1A3C32` | wells, nested panels |
+| Black | `#000000` | voids, plot interior |
 | White | `#FFFFFF` | peaks, readouts |
 
 ### Stack
 
-- JUCE from `%USERPROFILE%\JUCE`. Projucer only.
+- JUCE from `%USERPROFILE%\JUCE`. Projucer only. `juce_dsp` for crossovers and FFT.
 - APVTS for host parameters.
 - Host sample rates 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz. Block sizes 32–2048.
 - Denormal flush on the audio thread. No allocations on the audio thread after `prepareToPlay`.
@@ -43,22 +43,64 @@ Ship **only** these six hexes. Mix and alpha of them is allowed.
 - AU, AAX, CLAP, VST2, iOS.
 - Catalog tile on audio.stupid.systems until the Meat Bag asks.
 - CMake.
+- Third-party trademarks, factory banks, or look-alike chrome.
+- Reverse-engineering binaries.
 
 ---
 
-## 2. Stub signal flow (step 0)
+## 2. Signal flow (this slice)
+
+Fixed **3 bands**. Complementary Linkwitz-Riley **24 dB/oct**, min-phase.
 
 ```
 in stereo
+  -> LR24 split at xover1_hz, then high side at xover2_hz
+  -> per band: Glow (tanh) with drive + mix vs dry band
+  -> sum bands
   -> Out gain (out_db, default 0 dB)
   -> out stereo
 ```
 
 Host bypass copies input to output.
 
+Shaper: `y = tanh(x * 10^(drive_db/20))`, then `lerp(dryBand, y, mix)`.  
+**Missing this slice:** auto makeup on drive (public saturators compensate level as drive rises).
+
+Splits: `xover1_hz` default **200**, `xover2_hz` default **2000**, 20 Hz–20 kHz, strictly increasing, ≥1/6 octave gap. Clamp in DSP if they cross.
+
+Style this slice: **Glow** (tanh) on every band. Later families use original names (tube / tape / amp / transformer / digital wreckage roles). Do not ship trademarked amp names.
+
 ---
 
-## 3. Build order
+## 3. Parameters
 
-- [x] **Step 0** — compiling VST3 + Standalone: burgundy editor, stereo thru, `out_db`, `--self-test` smoke, Forest Depth.
-- Next steps: Meat Bag product SPEC. Do not invent Path / Lens / Motion again unless asked.
+| ID | Range | Default |
+|----|-------|---------|
+| `out_db` | −24…+24 dB | 0 |
+| `xover1_hz` | 20…20 kHz log | 200 |
+| `xover2_hz` | 20…20 kHz log | 2000 |
+| `b0_drive_db` `b1_drive_db` `b2_drive_db` | 0…36 dB | 0 |
+| `b0_mix` `b1_mix` `b2_mix` | 0…1 | 1 |
+
+Selected band is editor state, not a host parameter.
+
+---
+
+## 4. Spectrum
+
+Log frequency **20 Hz–20 kHz**. Sage fill = input, emerald stroke = output, white peaks. Two vertical splits at the xovers; drag X writes the param. Click a region to select Lo / Mid / Hi. One Drive + Mix strip for the selected band.
+
+FFT on the message thread from a lock-free probe. Audio thread only writes the ring.
+
+---
+
+## 5. Later (not this binary)
+
+1–6 bands, per-split slope, lin-phase crossovers+OS, HQ 8×/32×, solo/mute/enable, level+pan, tone, feedback, dynamics, remaining styles, M/S, global in/mix, modulation, sidechain trigger.
+
+---
+
+## 6. Build order
+
+- [x] **Step 0** — compiling VST3 + Standalone: burgundy editor, stereo thru, `out_db`.
+- [ ] **This slice** — 3-band Glow, spectrum + splits, per-band drive/mix.

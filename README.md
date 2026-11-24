@@ -4,7 +4,7 @@
 
 **fD1ST** is DIST, a stereo distortion / saturation effect. Spoken name DIST. The leading *f* is fx. Never “fist.” Tagline: **Watch the signal break.**
 
-Rewrite in progress. Forest Depth chrome. Step 0 is stereo thru plus Out. Work in progress for the catalog.
+Rewrite in progress. Forest Depth chrome. Three-band Glow saturator with a log spectrum. Work in progress for the catalog.
 
 `just self-test` runs the standalone with `--self-test`.
 

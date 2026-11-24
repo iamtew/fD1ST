@@ -4,7 +4,7 @@ Spec: [docs/SPEC.md](docs/SPEC.md).
 
 DIST distortion / saturation FX. Spoken name **DIST**. Never “fist”. VST3 + Standalone. Part of Stupid Audio; sister of fR3Z0 and fN0B.
 
-**Rewrite in progress.** Step 0 stub only (stereo thru + Forest Depth). Not on the catalog until the Meat Bag asks. Do not rebuild the old Path / Focus / Motion product unless asked.
+**Rewrite in progress.** Three-band Glow + spectrum. Not on the catalog until the Meat Bag asks. Do not rebuild Path / Focus / Motion.
 
 ## Stack
 - JUCE (Projucer workflow only – no CMake)
@@ -18,8 +18,10 @@ DIST distortion / saturation FX. Spoken name **DIST**. Never “fist”. VST3 + 
 src/
  PluginProcessor.h/.cpp
  PluginEditor.h/.cpp
+ dsp/Bands.h
  parameters/
  ui/Theme.h
+ ui/SpectrumView.h/.cpp
 tests/fd1st_check.cpp
 docs/
 justfile
