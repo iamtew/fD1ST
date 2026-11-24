@@ -13,12 +13,34 @@ fD1STAudioProcessor::fD1STAudioProcessor()
     maybeSelfTest();
 }
 
-void fD1STAudioProcessor::prepareToPlay (double sampleRate, int)
+float fD1STAudioProcessor::loadParam (const char* id, float fallback) const
+{
+    if (auto* p = apvts.getRawParameterValue (id))
+        return p->load();
+    return fallback;
+}
+
+void fD1STAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     juce::ScopedNoDenormals noDenormals;
-    outSmooth.reset (sampleRate, 0.02);
-    if (auto* p = apvts.getRawParameterValue (ParamID::out_db))
-        outSmooth.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (p->load()));
+    bands.prepare (sampleRate, samplesPerBlock);
+
+    const double sr = sampleRate;
+    outSmooth.reset (sr, 0.02);
+    outSmooth.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (loadParam (ParamID::out_db, 0.f)));
+
+    for (int i = 0; i < 3; ++i)
+    {
+        driveSmooth[i].reset (sr, 0.02);
+        mixSmooth[i].reset (sr, 0.02);
+        driveSmooth[i].setCurrentAndTargetValue (
+            juce::Decibels::decibelsToGain (loadParam (ParamID::kDriveIds[i], 0.f)));
+        mixSmooth[i].setCurrentAndTargetValue (loadParam (ParamID::kMixIds[i], 1.f));
+    }
+
+    float f1 = loadParam (ParamID::xover1_hz, 200.f);
+    float f2 = loadParam (ParamID::xover2_hz, 2000.f);
+    bands.setCuts (f1, f2);
 }
 
 bool fD1STAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -37,17 +59,53 @@ void fD1STAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const int n = buffer.getNumSamples();
     const int nCh = juce::jmin (2, buffer.getNumChannels());
 
-    float outDb = 0.f;
-    if (auto* p = apvts.getRawParameterValue (ParamID::out_db))
-        outDb = p->load();
-    outSmooth.setTargetValue (juce::Decibels::decibelsToGain (outDb));
+    float f1 = loadParam (ParamID::xover1_hz, 200.f);
+    float f2 = loadParam (ParamID::xover2_hz, 2000.f);
+    bands.setCuts (f1, f2);
+
+    outSmooth.setTargetValue (juce::Decibels::decibelsToGain (loadParam (ParamID::out_db, 0.f)));
+    for (int i = 0; i < 3; ++i)
+    {
+        driveSmooth[i].setTargetValue (
+            juce::Decibels::decibelsToGain (loadParam (ParamID::kDriveIds[i], 0.f)));
+        mixSmooth[i].setTargetValue (loadParam (ParamID::kMixIds[i], 1.f));
+    }
+
+    auto* L = nCh > 0 ? buffer.getWritePointer (0) : nullptr;
+    auto* R = nCh > 1 ? buffer.getWritePointer (1) : nullptr;
+    int w = probeWrite.load (std::memory_order_relaxed);
 
     for (int i = 0; i < n; ++i)
     {
+        const float inL = L != nullptr ? L[i] : 0.f;
+        const float inR = R != nullptr ? R[i] : inL;
+        probeIn[(size_t) w] = 0.5f * (inL + inR);
+
+        float drive[3], mix[3];
+        for (int b = 0; b < 3; ++b)
+        {
+            drive[b] = driveSmooth[b].getNextValue();
+            mix[b] = mixSmooth[b].getNextValue();
+        }
+
+        float outL = 0.f, outR = 0.f;
+        bands.processSample (0, inL, drive, mix, outL);
+        if (nCh > 1)
+            bands.processSample (1, inR, drive, mix, outR);
+        else
+            outR = outL;
+
         const float g = outSmooth.getNextValue();
-        for (int ch = 0; ch < nCh; ++ch)
-            buffer.setSample (ch, i, buffer.getSample (ch, i) * g);
+        outL *= g;
+        outR *= g;
+        if (L != nullptr) L[i] = outL;
+        if (R != nullptr) R[i] = outR;
+
+        probeOut[(size_t) w] = 0.5f * (outL + outR);
+        w = (w + 1) & (kProbeCap - 1);
     }
+
+    probeWrite.store (w, std::memory_order_release);
 }
 
 void fD1STAudioProcessor::maybeSelfTest()
@@ -61,12 +119,47 @@ void fD1STAudioProcessor::maybeSelfTest()
     std::exit (runSelfTest());
 }
 
+static void setParam (juce::AudioProcessorValueTreeState& apvts, const char* id, float v)
+{
+    if (auto* p = apvts.getParameter (id))
+        p->setValueNotifyingHost (p->convertTo0to1 (v));
+}
+
+static float rmsOf (const juce::AudioBuffer<float>& b)
+{
+    double s = 0.0;
+    const int n = b.getNumSamples();
+    for (int i = 0; i < n; ++i)
+    {
+        const float x = b.getSample (0, i);
+        s += (double) x * (double) x;
+    }
+    return n > 0 ? (float) std::sqrt (s / (double) n) : 0.f;
+}
+
+static void fillSine (juce::AudioBuffer<float>& b, double sr, float hz, float amp)
+{
+    const int n = b.getNumSamples();
+    for (int i = 0; i < n; ++i)
+    {
+        const float s = amp * std::sin (6.28318530718f * hz * (float) i / (float) sr);
+        b.setSample (0, i, s);
+        b.setSample (1, i, s);
+    }
+}
+
 int fD1STAudioProcessor::runSelfTest()
 {
     const double sr = 48000.0;
-    const int n = 512;
+    const int n = 2048;
     prepareToPlay (sr, n);
     juce::MidiBuffer midi;
+
+    auto settle = [&] (juce::AudioBuffer<float>& b)
+    {
+        for (int k = 0; k < 4; ++k)
+            processBlock (b, midi);
+    };
 
     {
         juce::AudioBuffer<float> b (2, n);
@@ -78,27 +171,29 @@ int fD1STAudioProcessor::runSelfTest()
                     return 1;
     }
 
+    setParam (apvts, ParamID::out_db, 0.f);
+    setParam (apvts, ParamID::xover1_hz, 200.f);
+    setParam (apvts, ParamID::xover2_hz, 2000.f);
+    for (int i = 0; i < 3; ++i)
+    {
+        setParam (apvts, ParamID::kDriveIds[i], 0.f);
+        setParam (apvts, ParamID::kMixIds[i], 1.f);
+    }
+    prepareToPlay (sr, n);
+
     {
         juce::AudioBuffer<float> b (2, n);
-        for (int i = 0; i < n; ++i)
-        {
-            const float s = 0.25f * std::sin (6.28318530718f * 440.f * (float) i / (float) sr);
-            b.setSample (0, i, s);
-            b.setSample (1, i, s);
-        }
+        fillSine (b, sr, 440.f, 0.1f);
+        const float inRms = rmsOf (b);
+        settle (b);
+        fillSine (b, sr, 440.f, 0.1f);
         processBlock (b, midi);
-        for (int i = 0; i < n; ++i)
-        {
-            const float s = 0.25f * std::sin (6.28318530718f * 440.f * (float) i / (float) sr);
-            if (std::abs (b.getSample (0, i) - s) > 1.0e-4f)
-                return 2;
-        }
+        const float outRms = rmsOf (b);
+        if (! std::isfinite (outRms) || std::abs (juce::Decibels::gainToDecibels (outRms / inRms)) > 1.5f)
+            return 2;
     }
 
     {
-        if (auto* p = apvts.getParameter (ParamID::out_db))
-            p->setValueNotifyingHost (p->convertTo0to1 (0.f));
-        prepareToPlay (sr, n);
         juce::AudioBuffer<float> b (2, n);
         for (int i = 0; i < n; ++i)
         {
@@ -110,6 +205,29 @@ int fD1STAudioProcessor::runSelfTest()
             if (! std::isfinite (b.getSample (0, i)) || std::abs (b.getSample (0, i)) > 2.f)
                 return 3;
     }
+
+    setParam (apvts, ParamID::b1_drive_db, 24.f);
+    prepareToPlay (sr, n);
+
+    float rms100 = 0.f, rms1k = 0.f;
+    {
+        juce::AudioBuffer<float> b (2, n);
+        fillSine (b, sr, 100.f, 0.2f);
+        settle (b);
+        fillSine (b, sr, 100.f, 0.2f);
+        processBlock (b, midi);
+        rms100 = rmsOf (b);
+    }
+    {
+        juce::AudioBuffer<float> b (2, n);
+        fillSine (b, sr, 1000.f, 0.2f);
+        settle (b);
+        fillSine (b, sr, 1000.f, 0.2f);
+        processBlock (b, midi);
+        rms1k = rmsOf (b);
+    }
+    if (! (rms1k > rms100 * 1.5f))
+        return 4;
 
     return 0;
 }

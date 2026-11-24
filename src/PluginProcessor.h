@@ -1,11 +1,17 @@
 #pragma once
 
+#include "dsp/Bands.h"
 #include "parameters/ParameterLayout.h"
 #include <JuceHeader.h>
+#include <array>
+#include <atomic>
 
 class fD1STAudioProcessor : public juce::AudioProcessor
 {
 public:
+    static constexpr int kProbeN   = 2048;
+    static constexpr int kProbeCap = 4096;
+
     fD1STAudioProcessor();
     ~fD1STAudioProcessor() override = default;
 
@@ -35,10 +41,17 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     int runSelfTest();
 
+    std::array<float, kProbeCap> probeIn {}, probeOut {};
+    std::atomic<int> probeWrite { 0 };
+
 private:
     void maybeSelfTest();
+    float loadParam (const char* id, float fallback) const;
 
+    Bands bands;
     juce::SmoothedValue<float> outSmooth;
+    juce::SmoothedValue<float> driveSmooth[3];
+    juce::SmoothedValue<float> mixSmooth[3];
     bool selfTestRan = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (fD1STAudioProcessor)

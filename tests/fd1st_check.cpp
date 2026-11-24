@@ -7,6 +7,14 @@
 int main()
 {
     assert (std::strcmp (ParamID::out_db, "out_db") == 0);
+    assert (std::strcmp (ParamID::xover1_hz, "xover1_hz") == 0);
+    assert (std::strcmp (ParamID::xover2_hz, "xover2_hz") == 0);
+    assert (std::strcmp (ParamID::b0_drive_db, "b0_drive_db") == 0);
+    assert (std::strcmp (ParamID::b1_drive_db, "b1_drive_db") == 0);
+    assert (std::strcmp (ParamID::b2_drive_db, "b2_drive_db") == 0);
+    assert (std::strcmp (ParamID::b0_mix, "b0_mix") == 0);
+    assert (std::strcmp (ParamID::kDriveIds[1], ParamID::b1_drive_db) == 0);
+    assert (std::strcmp (ParamID::kMixIds[2], ParamID::b2_mix) == 0);
 
     constexpr unsigned kMain    = 0x900020u;
     constexpr unsigned kEmerald = 0x0F6B4Eu;

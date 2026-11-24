@@ -103,4 +103,4 @@ FFT on the message thread from a lock-free probe. Audio thread only writes the r
 ## 6. Build order
 
 - [x] **Step 0** — compiling VST3 + Standalone: burgundy editor, stereo thru, `out_db`.
-- [ ] **This slice** — 3-band Glow, spectrum + splits, per-band drive/mix.
+- [x] **This slice** — 3-band Glow, spectrum + splits, per-band drive/mix.

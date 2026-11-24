@@ -11,7 +11,7 @@ Greenfield rewrite. Forest Depth. Multiband saturator, original DSP. Not Path / 
 
 ## Next
 
-- [ ] This slice — 3-band Glow, log spectrum, draggable splits, per-band drive/mix
+- [x] This slice — 3-band Glow, log spectrum, draggable splits, per-band drive/mix
 - Later: extra bands, slopes, lin-phase, HQ, styles, feedback, dynamics, modulation
 
 ## Meat Bag
