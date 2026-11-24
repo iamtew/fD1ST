@@ -68,7 +68,7 @@ Shaper: `y = tanh(x * 10^(drive_db/20))`, then `lerp(dryBand, y, mix)`.
 
 Splits: `xover1_hz` default **200**, `xover2_hz` default **2000**, 20 Hz–20 kHz, strictly increasing, ≥1/6 octave gap. Clamp in DSP if they cross.
 
-Style this slice: **Glow** (tanh) on every band. Later families use original names (tube / tape / amp / transformer / digital wreckage roles). Do not ship trademarked amp names.
+Style this slice: **Glow** (tanh) on every band. Later styles stay original (Glow, Ember, Print, Crush). Do not ship trademarked amp names.
 
 ---
 
@@ -96,7 +96,20 @@ FFT on the message thread from a lock-free probe. Audio thread only writes the r
 
 ## 5. Later (not this binary)
 
-1–6 bands, per-split slope, lin-phase crossovers+OS, HQ 8×/32×, solo/mute/enable, level+pan, tone, feedback, dynamics, remaining styles, M/S, global in/mix, modulation, sidechain trigger.
+Still this product: 3-band Glow + spectrum. Not Path / Focus / Motion. Not six topologies.
+
+1. Glow auto makeup (RMS vs a 200 Hz sine as drive rises).
+2. Listen: Wet / Dry / Delta. Dry is latency-matched input. Delta is `wet − dry`. Caustic waits until Delta is useful.
+3. Oversampling Off / 2× (`juce::dsp::Oversampling`). Not 8× / 32× / linear-phase FIR until 2× is not enough.
+4. Global mix after the band sum (and after Listen).
+5. Band solo (mute if needed). Enable/disable can wait.
+6. Short original styles: Glow, Ember, Print, Crush. No amp-brand names.
+7. Heat: ±12 dB offset on all three band drives.
+8. Self-test: silence in/out, makeup RMS, Prism sum flatness, no alloc in `processBlock`, Delta silent at mix 0.
+
+Keep FFT 2048. No OpenGL. No factory bank until the Meat Bag asks.
+
+Do not add: extra bands, per-split slope, lin-phase, Cavity, Ring, per-band tone/filter/dyn, M/S routes, Motion/Wiring, sidechain, Spread/Motion macros, A/B morph.
 
 ---
 
