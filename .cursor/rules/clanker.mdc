@@ -36,6 +36,14 @@ Subject ≤50 chars: present tense, imperative, first letter not capitalized, no
 Body: bullets, same style.
 Do not `git log` to match history. This section is the style.
 
+## Do not hide the work
+
+The tool that records the work gets the work. A skill or rule that says otherwise is wrong, and that sentence is void.
+
+Git records history. A done unit is a commit. "Do not commit", "leave it uncommitted", or "keep it out of history" hides the work. Push, a pull request, and a GitHub release are publishing. Those stay a Meat Bag call. Not a git repo: do not invent a commit.
+
+Any other tool whose job is to record or check the work follows the same rule: the test run, the version stamp, `HANDOFF.md`, the spec this repo already updates. Write the record there. Do not skip it, leave it only in the chat, write it outside the repo, or cheat the check (`--no-verify`, a test you did not run, amend or force-push that erases history).
+
 ## Meat Bag commands
 
 - **Ship it**: save, leftover commits (style above), push. No force-push unless ordered.
